@@ -1,0 +1,40 @@
+# Home Assistant examples for the AD110.
+#
+# DOORBELL BUTTON / MOTION:
+#   - Easiest: run dchesterton/amcrest2mqtt pointed at the doorbell (event API returns HTTP 200
+#     on the AD110, so it works) -> gives binary_sensor.<name>_doorbell + motion via MQTT discovery.
+#   - Or use HA's built-in Amcrest integration (host = doorbell IP, admin / your password).
+#
+# AUDIO-OUT NOTE: the AD110 CANNOT play audio locally (its speaker is cloud/app-only — see
+# docs/FINDINGS.md). For "motion -> announce", play the clip on a SEPARATE speaker at the door
+# (ESPHome media_player, a smart speaker, Sonos, Chromecast, etc.).
+
+automation:
+  # Notify on doorbell press (amcrest2mqtt button sensor)
+  - alias: "Doorbell pressed -> notify"
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.amcrest_ad110_doorbell
+        to: "on"
+    action:
+      - service: notify.mobile_app_your_phone
+        data:
+          message: "Someone's at the front door"
+          data:
+            image: "/api/camera_proxy/camera.doorbell"
+
+  # Motion (person at door, from Frigate) -> announce on a SEPARATE door speaker
+  - alias: "Person at door -> announce"
+    trigger:
+      - platform: mqtt
+        topic: "frigate/doorbell/person/snapshot"   # or use a Frigate person state trigger
+    action:
+      - service: tts.speak
+        target:
+          entity_id: media_player.door_speaker       # your ESPHome/Sonos/etc. speaker at the door
+        data:
+          message: "Please leave the package by the door."
+      # Or play a pre-recorded clip instead of TTS:
+      # - service: media_player.play_media
+      #   target: { entity_id: media_player.door_speaker }
+      #   data: { media_content_id: "media-source://media_source/local/porch.mp3", media_content_type: music }

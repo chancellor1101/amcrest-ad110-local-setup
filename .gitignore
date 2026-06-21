@@ -1,0 +1,18 @@
+# secrets
+.env
+*.env
+!scripts/config.example.env
+
+# generated audio
+*.alaw
+*.wav
+*.mp3
+
+# proprietary Dahua NetSDK libs — never commit (see README)
+*.so
+lib/
+dahua-sdk/
+
+# python
+__pycache__/
+*.pyc

@@ -1,0 +1,35 @@
+# Frigate config for the Amcrest AD110 (merge into your config.yml).
+# Replace USER:PASS@DOORBELL_IP. go2rtc restream gives the camera a single connection,
+# which avoids the known AD110 bug where multiple RTSP pulls kill the indoor chime.
+
+go2rtc:
+  streams:
+    doorbell:
+      - rtsp://USER:PASS@DOORBELL_IP:554/cam/realmonitor?channel=1&subtype=0   # main 1080p h264+aac
+    doorbell_sub:
+      - rtsp://USER:PASS@DOORBELL_IP:554/cam/realmonitor?channel=1&subtype=1   # sub (lower res)
+
+cameras:
+  doorbell:
+    ffmpeg:
+      output_args:
+        record: preset-record-generic-audio-copy   # keep audio in recordings
+      inputs:
+        - path: rtsp://127.0.0.1:8554/doorbell
+          input_args: preset-rtsp-restream
+          roles: [record]
+        - path: rtsp://127.0.0.1:8554/doorbell_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      width: 640      # set to your actual sub-stream resolution
+      height: 480
+      fps: 5
+    objects:
+      track: [person]
+    snapshots:
+      enabled: true
+    record:
+      enabled: true
+# If the AD110 substream is unreliable (a known quirk), point `detect` at `doorbell` (main)
+# at low fps instead of `doorbell_sub`.
